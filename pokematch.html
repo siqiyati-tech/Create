@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PokeMatch!</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: linear-gradient(135deg, #0d0d2b 0%, #1a1a4e 50%, #0d2b4e 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  color: white;
+  padding: 20px;
+}
+h1 { font-size: 2.8em; color: #FFD700; text-shadow: 0 0 20px #FFD700, 0 0 50px #FFA500; letter-spacing: 4px; margin-bottom: 4px; }
+.subtitle { color: #aac8ff; font-size: 0.85em; margin-bottom: 18px; letter-spacing: 1px; }
+#score-panel { display: flex; gap: 16px; margin-bottom: 16px; }
+.score-box { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); border-radius: 14px; padding: 8px 22px; text-align: center; min-width: 90px; }
+.score-label { font-size: 0.65em; color: #88aacc; text-transform: uppercase; letter-spacing: 2px; }
+.score-value { font-size: 1.9em; font-weight: bold; color: #FFD700; line-height: 1.2; }
+#moves-value { color: #7DF9FF; }
+#best-value  { color: #FF9ECD; }
+#grid-container { background: rgba(0,0,0,0.35); border: 2px solid rgba(255,255,255,0.12); border-radius: 18px; padding: 10px; box-shadow: 0 0 60px rgba(120,100,255,0.25), inset 0 0 30px rgba(0,0,0,0.3); }
+#grid { display: grid; grid-template-columns: repeat(8, 58px); grid-template-rows: repeat(8, 58px); gap: 4px; }
+.cell { width: 58px; height: 58px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none; border: 2px solid rgba(255,255,255,0.25); font-size: 1.55em; transition: transform 0.12s, box-shadow 0.12s; position: relative; overflow: hidden; }
+.cell::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 40%; background: rgba(255,255,255,0.18); border-radius: 8px 8px 50% 50%; pointer-events: none; }
+.cell:hover { transform: scale(1.08); box-shadow: 0 0 14px rgba(255,255,255,0.5); }
+.cell.selected { transform: scale(1.12); box-shadow: 0 0 22px white, 0 0 45px rgba(255,255,255,0.6); border-color: white; z-index: 10; animation: pulse 0.6s ease-in-out infinite alternate; }
+.cell-name { font-size: 0.28em; font-weight: 700; margin-top: 1px; text-shadow: 1px 1px 3px rgba(0,0,0,0.9); letter-spacing: 0.5px; z-index: 1; }
+.cell span:first-child { z-index: 1; }
+@keyframes pulse { from { box-shadow: 0 0 22px white, 0 0 45px rgba(255,255,255,0.6); } to { box-shadow: 0 0 30px white, 0 0 60px rgba(255,255,255,0.9); } }
+@keyframes explode { 0% { transform: scale(1) rotate(0deg); opacity: 1; } 40% { transform: scale(1.5) rotate(15deg); opacity: 0.9; } 100% { transform: scale(0) rotate(-20deg); opacity: 0; } }
+@keyframes drop-in { 0% { transform: translateY(-70px) scale(0.7); opacity: 0; } 70% { transform: translateY(5px) scale(1.05); opacity: 1; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@keyframes score-pop { 0% { transform: scale(1); } 50% { transform: scale(1.35); color: #ff0; } 100% { transform: scale(1); } }
+.cell.matched  { animation: explode 0.42s ease-out forwards; }
+.cell.drop-in  { animation: drop-in 0.35s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+.cell.shake    { animation: shake 0.35s ease; }
+.score-pop     { animation: score-pop 0.4s ease; }
+.star { position: fixed; pointer-events: none; font-size: 1.2em; animation: star-fly 0.8s ease-out forwards; z-index: 999; }
+@keyframes star-fly { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.3); } }
+#message { height: 36px; margin-top: 12px; font-size: 1.05em; font-weight: 600; color: #FFD700; text-shadow: 0 0 12px #FFD700; text-align: center; }
+#overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
+#overlay.show { display: flex; }
+#overlay h2 { font-size: 3em; color: #FFD700; text-shadow: 0 0 30px #FFD700; animation: pulse 1s ease-in-out infinite alternate; }
+#overlay .final-score { font-size: 1.4em; color: white; }
+#overlay button { margin-top: 10px; padding: 14px 40px; font-size: 1.2em; font-weight: bold; background: linear-gradient(135deg, #FFD700, #FFA500); border: none; border-radius: 30px; cursor: pointer; color: #333; box-shadow: 0 0 20px rgba(255,165,0,0.6); transition: transform 0.1s; }
+#overlay button:hover { transform: scale(1.06); }
+#controls { margin-top: 14px; }
+#new-game-btn { padding: 9px 24px; font-size: 0.95em; font-weight: bold; background: linear-gradient(135deg, #FFD700, #FFA500); border: none; border-radius: 22px; cursor: pointer; color: #333; box-shadow: 0 4px 15px rgba(255,165,0,0.35); transition: transform 0.1s; }
+#new-game-btn:hover { transform: scale(1.05); }
+.legend { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.72em; color: #aac8ff; }
+.legend-dot { width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.9em; border: 1px solid rgba(255,255,255,0.3); }
+</style>
+</head>
+<body>
+
+<h1>⚡ PokeMatch!</h1>
+<p class="subtitle">Swap Pokemon · Match 3 or more · Score big!</p>
+
+<div id="score-panel">
+  <div class="score-box">
+    <div class="score-label">Score</div>
+    <div class="score-value" id="score-value">0</div>
+  </div>
+  <div class="score-box">
+    <div class="score-label">Moves</div>
+    <div class="score-value" id="moves-value">30</div>
+  </div>
+  <div class="score-box">
+    <div class="score-label">Best</div>
+    <div class="score-value" id="best-value">0</div>
+  </div>
+</div>
+
+<div id="grid-container">
+  <div id="grid"></div>
+</div>
+
+<div id="message">Select a Pokemon, then click an adjacent one to swap!</div>
+
+<div id="controls">
+  <button id="new-game-btn" onclick="newGame()">🔄 New Game</button>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<div id="overlay">
+  <h2>Game Over!</h2>
+  <div class="final-score" id="final-score">Score: 0</div>
+  <div id="new-best-msg" style="color:#FFD700;font-size:1.1em;display:none;">🏆 New Best Score!</div>
+  <button onclick="newGame(); document.getElementById('overlay').classList.remove('show')">Play Again</button>
+</div>
+
+<script>
+const GRID_SIZE  = 8;
+const MAX_MOVES  = 30;
+const STAR_CHARS = ['⭐','✨','💫','🌟'];
+
+const POKEMON = [
+  { name: 'Pikachu',    emoji: '⚡', bg: '#F5C518', border: '#C89B00' },
+  { name: 'Eevee',      emoji: '🦊', bg: '#C8855A', border: '#8B5230' },
+  { name: 'Dragonite',  emoji: '🐲', bg: '#FF9040', border: '#C06010' },
+  { name: 'Squirtle',   emoji: '💧', bg: '#4A88E8', border: '#1A50B0' },
+  { name: 'Charmander', emoji: '🔥', bg: '#FF5C4A', border: '#CC2010' },
+  { name: 'Bulbasaur',  emoji: '🌿', bg: '#4AC84A', border: '#1A8A1A' },
+];
+
+let grid = [], selected = null, score = 0, best = 0, moves = MAX_MOVES;
+let isAnimating = false, gameOver = false;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getCell = (r, c) => document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+const setMessage = msg => document.getElementById('message').textContent = msg;
+
+function updateScoreDisplay(animate = false) {
+  const el = document.getElementById('score-value');
+  el.textContent = score;
+  if (animate) { el.classList.remove('score-pop'); void el.offsetWidth; el.classList.add('score-pop'); }
+  document.getElementById('moves-value').textContent = moves;
+  if (score > best) { best = score; document.getElementById('best-value').textContent = best; }
+}
+
+function safeRandom(r, c) {
+  let type, tries = 0;
+  do {
+    type = Math.floor(Math.random() * POKEMON.length);
+    tries++;
+  } while (tries < 50 && (
+    (c >= 2 && grid[r][c-1] === type && grid[r][c-2] === type) ||
+    (r >= 2 && grid[r-1]?.[c] === type && grid[r-2]?.[c] === type)
+  ));
+  return type;
+}
+
+// FIX: build grid row-by-row so safeRandom can read already-placed values
+function initGrid() {
+  grid = [];
+  for (let r = 0; r < GRID_SIZE; r++) {
+    grid[r] = [];
+    for (let c = 0; c < GRID_SIZE; c++) {
+      grid[r][c] = safeRandom(r, c);
+    }
+  }
+}
+
+function renderGrid(newCells = new Set()) {
+  const gridEl = document.getElementById('grid');
+  gridEl.innerHTML = '';
+  for (let r = 0; r < GRID_SIZE; r++) {
+    for (let c = 0; c < GRID_SIZE; c++) {
+      const poke = POKEMON[grid[r][c]];
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (newCells.has(`${r},${c}`) ? ' drop-in' : '');
+      cell.dataset.r = r; cell.dataset.c = c;
+      cell.style.background = poke.bg;
+      cell.style.borderColor = poke.border;
+      cell.innerHTML = `<span>${poke.emoji}</span><span class="cell-name">${poke.name}</span>`;
+      if (selected?.r === r && selected?.c === c) cell.classList.add('selected');
+      cell.addEventListener('click', () => onCellClick(r, c));
+      gridEl.appendChild(cell);
+    }
+  }
+}
+
+async function onCellClick(r, c) {
+  if (isAnimating || gameOver) return;
+  if (!selected) { selected = { r, c }; renderGrid(); return; }
+  if (selected.r === r && selected.c === c) { selected = null; renderGrid(); return; }
+  const dr = Math.abs(r - selected.r), dc = Math.abs(c - selected.c);
+  if ((dr === 1 && dc === 0) || (dr === 0 && dc === 1)) {
+    const r1 = selected.r, c1 = selected.c;
+    selected = null;
+    await trySwap(r1, c1, r, c);
+  } else { selected = { r, c }; renderGrid(); }
+}
+
+async function trySwap(r1, c1, r2, c2) {
+  isAnimating = true;
+  [grid[r1][c1], grid[r2][c2]] = [grid[r2][c2], grid[r1][c1]];
+  renderGrid();
+  await sleep(140);
+  const matches = findMatches();
+  if (matches.length === 0) {
+    [grid[r1][c1], grid[r2][c2]] = [grid[r2][c2], grid[r1][c1]];
+    renderGrid();
+    getCell(r1, c1)?.classList.add('shake');
+    getCell(r2, c2)?.classList.add('shake');
+    setMessage("No match! Try a different swap.");
+    await sleep(350);
+  } else {
+    moves--;
+    await processMatches(matches, 1);
+    if (moves <= 0 && !gameOver) endGame();
+  }
+  updateScoreDisplay();
+  isAnimating = false;
+}
+
+function findMatches() {
+  const matched = new Set();
+  for (let r = 0; r < GRID_SIZE; r++) {
+    let run = 1;
+    for (let c = 1; c <= GRID_SIZE; c++) {
+      if (c < GRID_SIZE && grid[r][c] === grid[r][c-1]) { run++; }
+      else { if (run >= 3) for (let k = c - run; k < c; k++) matched.add(`${r},${k}`); run = 1; }
+    }
+  }
+  for (let c = 0; c < GRID_SIZE; c++) {
+    let run = 1;
+    for (let r = 1; r <= GRID_SIZE; r++) {
+      if (r < GRID_SIZE && grid[r][c] === grid[r-1][c]) { run++; }
+      else { if (run >= 3) for (let k = r - run; k < r; k++) matched.add(`${k},${c}`); run = 1; }
+    }
+  }
+  return [...matched].map(key => { const [r,c] = key.split(',').map(Number); return {r,c}; });
+}
+
+async function processMatches(matches, cascade) {
+  const pts = matches.length * 10 * cascade;
+  score += pts;
+  const msg = cascade > 1 ? `🔥 CASCADE x${cascade}! +${pts} points!`
+    : matches.length >= 5 ? `🎉 SUPER MATCH! +${pts} points!`
+    : matches.length >= 4 ? `✨ GREAT MATCH! +${pts} points!`
+    : `Nice! +${pts} points`;
+  setMessage(msg);
+  updateScoreDisplay(true);
+  matches.forEach(({ r, c }) => {
+    const cell = getCell(r, c);
+    if (cell) { burstStars(cell); cell.classList.add('matched'); }
+    grid[r][c] = -1;
+  });
+  await sleep(460);
+  const newCells = dropTiles();
+  renderGrid(newCells);
+  await sleep(360);
+  const next = findMatches();
+  if (next.length > 0) { await sleep(80); await processMatches(next, cascade + 1); }
+}
+
+function dropTiles() {
+  const newCells = new Set();
+  for (let c = 0; c < GRID_SIZE; c++) {
+    const stack = [];
+    for (let r = GRID_SIZE - 1; r >= 0; r--) { if (grid[r][c] !== -1) stack.push(grid[r][c]); }
+    const needed = GRID_SIZE - stack.length;
+    for (let i = 0; i < needed; i++) { stack.push(Math.floor(Math.random() * POKEMON.length)); newCells.add(`${i},${c}`); }
+    for (let r = GRID_SIZE - 1; r >= 0; r--) { grid[r][c] = stack[GRID_SIZE - 1 - r]; }
+  }
+  return newCells;
+}
+
+function burstStars(cellEl) {
+  const rect = cellEl.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  for (let i = 0; i < 5; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.textContent = STAR_CHARS[Math.floor(Math.random() * STAR_CHARS.length)];
+    const angle = (i / 5) * Math.PI * 2 + Math.random() * 0.5;
+    const dist = 40 + Math.random() * 50;
+    star.style.left = `${cx}px`; star.style.top = `${cy}px`;
+    star.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+    star.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+    document.body.appendChild(star);
+    setTimeout(() => star.remove(), 850);
+  }
+}
+
+function endGame() {
+  gameOver = true;
+  document.getElementById('final-score').textContent = `Score: ${score}`;
+  document.getElementById('new-best-msg').style.display = (score >= best && score > 0) ? 'block' : 'none';
+  setTimeout(() => document.getElementById('overlay').classList.add('show'), 600);
+}
+
+function newGame() {
+  score = 0; moves = MAX_MOVES; gameOver = false; selected = null; isAnimating = false;
+  updateScoreDisplay();
+  setMessage('Select a Pokemon, then click an adjacent one to swap!');
+  initGrid(); renderGrid();
+}
+
+function buildLegend() {
+  const legend = document.getElementById('legend');
+  POKEMON.forEach(p => {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<div class="legend-dot" style="background:${p.bg};border-color:${p.border}">${p.emoji}</div>${p.name}`;
+    legend.appendChild(item);
+  });
+}
+
+buildLegend();
+newGame();
+</script>
+</body>
+</html>
