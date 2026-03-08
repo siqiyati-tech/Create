@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eevee's Evolution Lab 🧪</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;900&display=swap');
+
+  :root {
+    --fire:    #FF5722;
+    --water:   #2196F3;
+    --thunder: #FFC107;
+    --leaf:    #4CAF50;
+    --ice:     #80DEEA;
+    --psychic: #E91E63;
+    --dark:    #5C6BC0;
+    --fairy:   #F06292;
+    --dragon:  #7B1FA2;
+    --bg:      #0a0a1a;
+    --panel:   #12122a;
+    --border:  #2a2a5a;
+    --text:    #e0e0ff;
+    --gold:    #FFD700;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  /* ─── STARFIELD BACKGROUND ─── */
+  #stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .star { position: absolute; border-radius: 50%; background: white; animation: twinkle var(--d) infinite alternate; }
+  @keyframes twinkle { from { opacity: .1; transform: scale(.8); } to { opacity: .9; transform: scale(1.2); } }
+
+  /* ─── MAIN LAYOUT ─── */
+  #app {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 260px 1fr 280px;
+    grid-template-areas:
+      "header header header"
+      "left   center right"
+      "footer footer footer";
+    min-height: 100vh;
+    gap: 0;
+  }
+
+  /* ─── HEADER ─── */
+  #header {
+    grid-area: header;
+    background: linear-gradient(90deg, #0d0d2b 0%, #1a0533 50%, #0d0d2b 100%);
+    border-bottom: 2px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  #header h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
+    background: linear-gradient(90deg, #fff, var(--gold), #fff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 1px;
+    text-shadow: none;
+    white-space: nowrap;
+  }
+  #header-stats {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    background: rgba(255,255,255,.07);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .stat-chip span { color: var(--gold); }
+
+  /* ─── LEFT PANEL ─── */
+  #left-panel {
+    grid-area: left;
+    background: var(--panel);
+    border-right: 2px solid var(--border);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+  }
+
+  /* ─── CENTER ─── */
+  #center {
+    grid-area: center;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    overflow: hidden;
+  }
+
+  /* ─── RIGHT PANEL ─── */
+  #right-panel {
+    grid-area: right;
+    background: var(--panel);
+    border-left: 2px solid var(--border);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+  }
+
+  /* ─── FOOTER ─── */
+  #footer {
+    grid-area: footer;
+    background: #0d0d2b;
+    border-top: 2px solid var(--border);
+    padding: 6px 20px;
+    font-size: 11px;
+    color: #666;
+    text-align: center;
+  }
+
+  /* ─── PANEL TITLES ─── */
+  .panel-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: var(--gold);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+  }
+
+  /* ─── PIKACHU ASSISTANT ─── */
+  #pikachu-box {
+    background: linear-gradient(135deg, #2a2a00 0%, #1a1a00 100%);
+    border: 2px solid #554400;
+    border-radius: 12px;
+    padding: 12px;
+  }
+  #pikachu-sprite {
+    font-size: 48px;
+    text-align: center;
+    display: block;
+    animation: pikaFloat 2.5s ease-in-out infinite;
+    cursor: default;
+  }
+  @keyframes pikaFloat {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  #pikachu-bubble {
+    background: #fffbe6;
+    color: #333;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 1.5;
+    margin-top: 8px;
+    position: relative;
+    min-height: 48px;
+    transition: opacity .3s;
+  }
+  #pikachu-bubble::before {
+    content: '';
+    position: absolute;
+    top: -8px; left: 50%; transform: translateX(-50%);
+    border: 8px solid transparent;
+    border-bottom-color: #fffbe6;
+    border-top: 0;
+  }
+  #pikachu-name {
+    font-weight: 900;
+    color: #cc8800;
+    font-size: 10px;
+  }
+
+  /* ─── DRAGONITE EVENT ─── */
+  #dragonite-area {
+    background: linear-gradient(135deg, #1a002a, #0a0015);
+    border: 2px solid #4a0070;
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    transition: all .3s;
+  }
+  #dragonite-area.active {
+    border-color: var(--dragon);
+    box-shadow: 0 0 20px rgba(123,31,162,.6);
+    animation: dPulse .6s ease-in-out infinite alternate;
+  }
+  @keyframes dPulse { from { box-shadow: 0 0 10px rgba(123,31,162,.4); } to { box-shadow: 0 0 30px rgba(123,31,162,.9); } }
+  #dragonite-sprite {
+    font-size: 42px;
+    display: block;
+    cursor: pointer;
+    transition: transform .2s;
+  }
+  #dragonite-sprite:hover { transform: scale(1.15); }
+  #dragonite-label {
+    font-size: 11px;
+    margin-top: 6px;
+    color: #bb88ff;
+    font-weight: 700;
+  }
+  #dragonite-timer-bar {
+    height: 4px;
+    background: #2a0040;
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  #dragonite-timer-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #9c27b0, #e040fb);
+    border-radius: 2px;
+    width: 100%;
+    transition: width .1s linear;
+  }
+
+  /* ─── UPGRADE SHOP ─── */
+  #upgrade-shop { display: flex; flex-direction: column; gap: 6px; }
+  .upgrade-btn {
+    background: linear-gradient(135deg, #1a0a2e, #0d0518);
+    border: 1px solid #4a0070;
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    color: var(--text);
+    text-align: left;
+    transition: all .2s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+  }
+  .upgrade-btn:hover:not(:disabled) {
+    border-color: var(--dragon);
+    background: linear-gradient(135deg, #2a0a4e, #1a051e);
+    transform: translateX(2px);
+  }
+  .upgrade-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .upgrade-btn.purchased { border-color: #4CAF50; opacity: .7; cursor: default; }
+  .upg-cost { color: #bb88ff; font-weight: 900; font-size: 10px; white-space: nowrap; }
+  .upg-name { font-weight: 700; }
+  .upg-desc { font-size: 9px; color: #aaa; margin-top: 2px; }
+
+  /* ─── LAB AREA ─── */
+  #lab-area {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    height: 340px;
+    background: radial-gradient(ellipse at 50% 80%, #0a1535 0%, #050510 70%);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    cursor: crosshair;
+    flex-shrink: 0;
+  }
+
+  /* Lab decorative elements */
+  #lab-area::before {
+    content: '⚗️  🔬  🧬  💊  🔭';
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 18px;
+    opacity: .15;
+    letter-spacing: 8px;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* Grid lines */
+  #lab-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  /* ─── EEVEE CENTER DISPLAY ─── */
+  #eevee-display {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 2;
+  }
+  #eevee-main {
+    font-size: 64px;
+    display: block;
+    animation: eeveeIdle 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 16px rgba(255,200,50,.4));
+  }
+  @keyframes eeveeIdle {
+    0%,100% { transform: rotate(-3deg) scale(1); }
+    25% { transform: rotate(0deg) scale(1.05); }
+    50% { transform: rotate(3deg) scale(1); }
+    75% { transform: rotate(0deg) scale(1.02); }
+  }
+  #eevee-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7px;
+    color: var(--gold);
+    margin-top: 4px;
+    text-shadow: 0 0 8px var(--gold);
+  }
+  #eevee-level {
+    font-size: 10px;
+    color: #aaa;
+    margin-top: 2px;
+  }
+
+  /* ─── ORBS ─── */
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    z-index: 5;
+    transform: translate(-50%, -50%);
+    transition: transform .1s;
+    animation: orbSpawn .3s cubic-bezier(.175, .885, .32, 1.275) forwards,
+               orbPulse 1.2s ease-in-out infinite alternate;
+    pointer-events: all;
+  }
+  .orb:hover { transform: translate(-50%, -50%) scale(1.2); }
+  .orb:active { transform: translate(-50%, -50%) scale(.9); }
+  @keyframes orbSpawn {
+    from { transform: translate(-50%,-50%) scale(0); opacity: 0; }
+    to   { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+  }
+  @keyframes orbPulse {
+    from { filter: brightness(1) drop-shadow(0 0 6px currentColor); }
+    to   { filter: brightness(1.3) drop-shadow(0 0 16px currentColor); }
+  }
+  .orb.dying {
+    animation: orbDie .4s ease-in forwards;
+  }
+  @keyframes orbDie {
+    to { transform: translate(-50%,-50%) scale(0); opacity: 0; }
+  }
+  .orb-timer {
+    position: absolute;
+    bottom: -5px; left: 50%;
+    transform: translateX(-50%);
+    height: 3px;
+    width: var(--orb-size, 40px);
+    background: rgba(255,255,255,.2);
+    border-radius: 2px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .orb-timer-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: white;
+    animation: orbTimerDrain var(--orb-life, 5s) linear forwards;
+  }
+  @keyframes orbTimerDrain { from { width: 100%; } to { width: 0%; } }
+
+  /* Shard element colors */
+  .shard-fire    { background: radial-gradient(circle, #FF7043, #BF360C); color: var(--fire);    box-shadow: 0 0 14px var(--fire); }
+  .shard-water   { background: radial-gradient(circle, #29B6F6, #0277BD); color: var(--water);   box-shadow: 0 0 14px var(--water); }
+  .shard-thunder { background: radial-gradient(circle, #FFEE58, #F57F17); color: var(--thunder); box-shadow: 0 0 14px var(--thunder); }
+  .shard-leaf    { background: radial-gradient(circle, #66BB6A, #1B5E20); color: var(--leaf);    box-shadow: 0 0 14px var(--leaf); }
+  .shard-ice     { background: radial-gradient(circle, #B2EBF2, #006064); color: var(--ice);     box-shadow: 0 0 14px var(--ice); }
+  .shard-psychic { background: radial-gradient(circle, #F48FB1, #880E4F); color: var(--psychic); box-shadow: 0 0 14px var(--psychic); }
+  .shard-dark    { background: radial-gradient(circle, #7986CB, #1A237E); color: var(--dark);    box-shadow: 0 0 14px var(--dark); }
+  .shard-fairy   { background: radial-gradient(circle, #F8BBD0, #880E4F); color: var(--fairy);   box-shadow: 0 0 14px var(--fairy); }
+  .shard-dragon  { background: radial-gradient(circle, #CE93D8, #4A148C); color: var(--dragon);  box-shadow: 0 0 14px var(--dragon); }
+
+  /* ─── CLICK PARTICLES ─── */
+  .particle {
+    position: fixed;
+    font-size: 14px;
+    font-weight: 900;
+    pointer-events: none;
+    z-index: 999;
+    animation: particleFloat 1s ease-out forwards;
+  }
+  @keyframes particleFloat {
+    0%   { opacity: 1; transform: translate(0,0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(.5); }
+  }
+
+  /* ─── SHARD INVENTORY ─── */
+  #shard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  .shard-item {
+    background: rgba(255,255,255,.05);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 4px;
+    text-align: center;
+    transition: border-color .2s, background .2s;
+  }
+  .shard-item.glow-fire    { border-color: var(--fire);    background: rgba(255,87,34,.12); }
+  .shard-item.glow-water   { border-color: var(--water);   background: rgba(33,150,243,.12); }
+  .shard-item.glow-thunder { border-color: var(--thunder); background: rgba(255,193,7,.12); }
+  .shard-item.glow-leaf    { border-color: var(--leaf);    background: rgba(76,175,80,.12); }
+  .shard-item.glow-ice     { border-color: var(--ice);     background: rgba(128,222,234,.12); }
+  .shard-item.glow-psychic { border-color: var(--psychic); background: rgba(233,30,99,.12); }
+  .shard-item.glow-dark    { border-color: var(--dark);    background: rgba(92,107,192,.12); }
+  .shard-item.glow-fairy   { border-color: var(--fairy);   background: rgba(240,98,146,.12); }
+  .shard-item.glow-dragon  { border-color: var(--dragon);  background: rgba(123,31,162,.12); }
+  .shard-emoji { font-size: 20px; display: block; }
+  .shard-type  { font-size: 8px; color: #aaa; text-transform: uppercase; margin-top: 2px; }
+  .shard-count { font-size: 16px; font-weight: 900; margin-top: 1px; }
+  .shard-count.ready { color: var(--gold); animation: readyPulse 1s ease-in-out infinite alternate; }
+  @keyframes readyPulse { from { text-shadow: none; } to { text-shadow: 0 0 8px var(--gold); } }
+
+  /* Progress bar toward evolution */
+  .shard-bar {
+    height: 3px;
+    background: rgba(255,255,255,.1);
+    border-radius: 2px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+  .shard-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width .3s;
+  }
+
+  /* ─── EVOLUTION PANEL ─── */
+  #evo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .evo-card {
+    background: linear-gradient(135deg, #0d0d20, #12122a);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all .2s;
+    cursor: pointer;
+  }
+  .evo-card:hover:not(.locked):not(.evolved) {
+    transform: translateX(3px);
+    border-color: #fff;
+  }
+  .evo-card.evolved {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, #1a1500, #0f0d00);
+    cursor: default;
+  }
+  .evo-card.locked { opacity: .4; cursor: not-allowed; }
+  .evo-card.ready-to-evolve {
+    animation: evoReady 1s ease-in-out infinite alternate;
+    cursor: pointer;
+  }
+  @keyframes evoReady {
+    from { box-shadow: none; }
+    to   { box-shadow: 0 0 16px var(--gold); border-color: var(--gold); }
+  }
+  .evo-sprite { font-size: 30px; flex-shrink: 0; }
+  .evo-info { flex: 1; min-width: 0; }
+  .evo-name { font-weight: 900; font-size: 12px; }
+  .evo-cost { font-size: 9px; color: #aaa; margin-top: 2px; }
+  .evo-bonus { font-size: 9px; color: #7fc98a; margin-top: 2px; font-style: italic; }
+  .evo-badge {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    background: var(--gold);
+    color: #000;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+  .evo-badge.locked { background: #444; color: #666; }
+
+  /* ─── COMBO DISPLAY ─── */
+  #combo-display {
+    position: absolute;
+    top: 10px; right: 12px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: var(--gold);
+    text-shadow: 0 0 10px var(--gold);
+    opacity: 0;
+    transition: opacity .3s;
+    z-index: 10;
+    pointer-events: none;
+  }
+  #combo-display.visible { opacity: 1; }
+
+  /* ─── MULTIPLIER BANNER ─── */
+  #multiplier-banner {
+    position: absolute;
+    top: 10px; left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, rgba(128,222,234,.9), rgba(0,150,200,.9));
+    border: 2px solid var(--ice);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    color: #fff;
+    z-index: 10;
+    display: none;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #multiplier-banner.visible { display: block; animation: bannerPop .3s cubic-bezier(.175,.885,.32,1.275); }
+  @keyframes bannerPop { from { transform: translateX(-50%) scale(0); } to { transform: translateX(-50%) scale(1); } }
+
+  /* ─── EVOLUTION FLASH ─── */
+  #evo-flash {
+    position: fixed; inset: 0;
+    background: white;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .05s;
+  }
+  #evo-flash.active { opacity: 1; transition: opacity .5s; }
+
+  /* ─── EVO NOTIFICATION ─── */
+  #evo-notification {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%) scale(0);
+    background: linear-gradient(135deg, #1a1000, #0d0800);
+    border: 3px solid var(--gold);
+    border-radius: 20px;
+    padding: 24px 32px;
+    text-align: center;
+    z-index: 10000;
+    transition: transform .4s cubic-bezier(.175,.885,.32,1.275);
+    box-shadow: 0 0 60px rgba(255,215,0,.4);
+    min-width: 300px;
+  }
+  #evo-notification.show { transform: translate(-50%,-50%) scale(1); }
+  #evo-notif-sprite { font-size: 72px; display: block; animation: notifSpin 1s ease-out; }
+  @keyframes notifSpin { from { transform: rotate(-360deg) scale(0); } to { transform: rotate(0deg) scale(1); } }
+  #evo-notif-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: var(--gold);
+    margin-top: 10px;
+    letter-spacing: 1px;
+  }
+  #evo-notif-name { font-size: 20px; font-weight: 900; margin-top: 8px; }
+  #evo-notif-bonus { font-size: 12px; color: #7fc98a; margin-top: 6px; font-style: italic; }
+  #evo-notif-close {
+    margin-top: 14px;
+    background: var(--gold);
+    color: #000;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 20px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    cursor: pointer;
+    transition: transform .1s;
+  }
+  #evo-notif-close:hover { transform: scale(1.05); }
+
+  /* ─── AUTO-COLLECT HINT ─── */
+  #espeon-pulse {
+    position: absolute;
+    bottom: 8px; right: 8px;
+    font-size: 10px;
+    color: var(--psychic);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s;
+    font-style: italic;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ─── TOOLTIP ─── */
+  .tooltip-wrap { position: relative; }
+  .tooltip-wrap .tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1a3a;
+    border: 1px solid #3a3a6a;
+    border-radius: 8px;
+    padding: 6px 10px;
+    white-space: nowrap;
+    font-size: 10px;
+    z-index: 100;
+    pointer-events: none;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .tooltip-wrap:hover .tooltip { display: block; }
+
+  /* ─── RESPONSIVENESS ─── */
+  @media (max-width: 900px) {
+    #app {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto auto auto;
+      grid-template-areas:
+        "header"
+        "center"
+        "left"
+        "right"
+        "footer";
+    }
+    #left-panel, #right-panel { border: none; border-top: 2px solid var(--border); }
+    #lab-area { height: 260px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+<div id="evo-flash"></div>
+
+<!-- Evolution Notification Modal -->
+<div id="evo-notification">
+  <span id="evo-notif-sprite">🌀</span>
+  <div id="evo-notif-title">EVOLUTION!</div>
+  <div id="evo-notif-name"></div>
+  <div id="evo-notif-bonus"></div>
+  <button id="evo-notif-close" onclick="closeEvoNotif()">AWESOME!</button>
+</div>
+
+<div id="app">
+
+  <!-- ══════ HEADER ══════ -->
+  <div id="header">
+    <h1>⚗️ EEVEE'S EVOLUTION LAB</h1>
+    <div id="header-stats">
+      <div class="stat-chip">🖱️ Clicks: <span id="stat-clicks">0</span></div>
+      <div class="stat-chip">💎 Total Shards: <span id="stat-total">0</span></div>
+      <div class="stat-chip">⭐ Evolutions: <span id="stat-evos">0</span>/8</div>
+      <div class="stat-chip">🐉 Dragon: <span id="stat-dragon">0</span></div>
+    </div>
+  </div>
+
+  <!-- ══════ LEFT PANEL ══════ -->
+  <div id="left-panel">
+
+    <!-- Pikachu Assistant -->
+    <div>
+      <div class="panel-title">⚡ Lab Assistant</div>
+      <div id="pikachu-box">
+        <span id="pikachu-sprite">⚡</span>
+        <div id="pikachu-bubble">
+          <div id="pikachu-name">PIKACHU says:</div>
+          <div id="pikachu-tip">Welcome to the Evolution Lab! Click the glowing orbs to collect elemental shards!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dragonite Delivery -->
+    <div>
+      <div class="panel-title">🐉 Dragonite Delivery</div>
+      <div id="dragonite-area">
+        <span id="dragonite-sprite" onclick="catchDragonite()">🐉</span>
+        <div id="dragonite-label">Dragonite is on the way...</div>
+        <div id="dragonite-timer-bar"><div id="dragonite-timer-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Upgrade Shop -->
+    <div>
+      <div class="panel-title">🛒 Dragon Upgrades</div>
+      <div id="upgrade-shop"></div>
+    </div>
+
+  </div>
+
+  <!-- ══════ CENTER ══════ -->
+  <div id="center">
+
+    <!-- Lab Area -->
+    <div id="lab-area">
+      <div id="lab-grid"></div>
+      <div id="eevee-display">
+        <span id="eevee-main">🦊</span>
+        <div id="eevee-label">EEVEE</div>
+        <div id="eevee-level">The Normal-Type Wonder</div>
+      </div>
+      <div id="combo-display"></div>
+      <div id="multiplier-banner">❄️ GLACEON BOOST ×2!</div>
+      <div id="espeon-pulse">✨ Espeon auto-collecting...</div>
+    </div>
+
+    <!-- Click instruction -->
+    <div style="margin-top:10px; font-size:11px; color:#666; text-align:center; letter-spacing:.5px;">
+      Click the glowing orbs to collect elemental shards!
+    </div>
+
+    <!-- Passive bonuses display -->
+    <div id="active-bonuses" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; max-width:560px;"></div>
+
+  </div>
+
+  <!-- ══════ RIGHT PANEL ══════ -->
+  <div id="right-panel">
+
+    <!-- Shard Inventory -->
+    <div>
+      <div class="panel-title">💎 Shard Collection</div>
+      <div id="shard-grid"></div>
+    </div>
+
+    <!-- Evolutions -->
+    <div>
+      <div class="panel-title">🧬 Eeveelutions</div>
+      <div id="evo-list"></div>
+    </div>
+
+  </div>
+
+  <!-- ══════ FOOTER ══════ -->
+  <div id="footer">
+    Eevee's Evolution Lab — Collect shards, evolve Pokémon, unlock passives. Dragon shards are rare — watch for Dragonite!
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  GAME DATA
+// ════════════════════════════════════════════════════════
+
+const SHARDS = {
+  fire:    { emoji: '🔥', label: 'Fire',    color: '#FF5722' },
+  water:   { emoji: '💧', label: 'Water',   color: '#2196F3' },
+  thunder: { emoji: '⚡', label: 'Thunder', color: '#FFC107' },
+  leaf:    { emoji: '🍃', label: 'Leaf',    color: '#4CAF50' },
+  ice:     { emoji: '❄️', label: 'Ice',     color: '#80DEEA' },
+  psychic: { emoji: '🔮', label: 'Psychic', color: '#E91E63' },
+  dark:    { emoji: '🌑', label: 'Dark',    color: '#5C6BC0' },
+  fairy:   { emoji: '✨', label: 'Fairy',   color: '#F06292' },
+  dragon:  { emoji: '🐉', label: 'Dragon',  color: '#7B1FA2' },
+};
+
+const EEVEELUTIONS = [
+  {
+    id: 'flareon',
+    name: 'Flareon',
+    emoji: '🔴',
+    displayEmoji: '🦊',
+    cost: { fire: 20 },
+    type: 'fire',
+    bonus: 'Fire shards are worth ×2',
+    bonusId: 'fire2x',
+    desc: 'The Flame Pokémon',
+    flavor: 'Its internal flame burns at 1700°F!',
+  },
+  {
+    id: 'vaporeon',
+    name: 'Vaporeon',
+    emoji: '🔵',
+    displayEmoji: '🦊',
+    cost: { water: 20 },
+    type: 'water',
+    bonus: 'Water orbs spawn 2× more often',
+    bonusId: 'water2x',
+    desc: 'The Bubble Jet Pokémon',
+    flavor: 'Can melt into water and become invisible.',
+  },
+  {
+    id: 'jolteon',
+    name: 'Jolteon',
+    emoji: '🟡',
+    displayEmoji: '🦊',
+    cost: { thunder: 20 },
+    type: 'thunder',
+    bonus: 'All orbs spawn 50% faster',
+    bonusId: 'spawnBoost',
+    desc: 'The Lightning Pokémon',
+    flavor: 'Generates 10,000-volt electricity!',
+  },
+  {
+    id: 'leafeon',
+    name: 'Leafeon',
+    emoji: '🟢',
+    displayEmoji: '🦊',
+    cost: { leaf: 20 },
+    type: 'leaf',
+    bonus: 'Every 10th click gives bonus shards',
+    bonusId: 'tenthClick',
+    desc: 'The Verdant Pokémon',
+    flavor: 'Basks in sunlight to perform photosynthesis.',
+  },
+  {
+    id: 'glaceon',
+    name: 'Glaceon',
+    emoji: '🩵',
+    displayEmoji: '🦊',
+    cost: { ice: 20 },
+    type: 'ice',
+    bonus: 'Random ×2 boost lasts 12s every ~30s',
+    bonusId: 'glacier',
+    desc: 'The Fresh Snow Pokémon',
+    flavor: 'Can freeze air to create diamond dust.',
+  },
+  {
+    id: 'espeon',
+    name: 'Espeon',
+    emoji: '🩷',
+    displayEmoji: '🦊',
+    cost: { psychic: 20 },
+    type: 'psychic',
+    bonus: 'Auto-collects 1 random shard every 5s',
+    bonusId: 'autoCollect',
+    desc: 'The Sun Pokémon',
+    flavor: 'Its forked tail quivers when sensing the future.',
+  },
+  {
+    id: 'umbreon',
+    name: 'Umbreon',
+    emoji: '⬛',
+    displayEmoji: '🦊',
+    cost: { dark: 20 },
+    type: 'dark',
+    bonus: 'Orbs last 2× longer before fading',
+    bonusId: 'longOrbs',
+    desc: 'The Moonlight Pokémon',
+    flavor: 'Hides in darkness and ambushes prey.',
+  },
+  {
+    id: 'sylveon',
+    name: 'Sylveon',
+    emoji: '🌸',
+    displayEmoji: '🦊',
+    cost: { fairy: 20 },
+    type: 'fairy',
+    bonus: 'Each click gives +1 random bonus shard',
+    bonusId: 'bonusShard',
+    desc: 'The Intertwining Pokémon',
+    flavor: 'Wraps its ribbon-like feelers around trainers.',
+  },
+];
+
+const UPGRADES = [
+  { id: 'notes',   name: "Professor's Notes",  desc: '+1 shard per click',      cost: 5,  effect: 'clickBonus',   icon: '📝' },
+  { id: 'lab',     name: 'Lab Expansion',       desc: 'Spawn 3 orbs at once',    cost: 10, effect: 'tripleSpawn',  icon: '🔬' },
+  { id: 'flute',   name: 'Poké Flute',          desc: 'All passives ×2 stronger',cost: 15, effect: 'doublePassive',icon: '🎵' },
+  { id: 'master',  name: 'Master Ball Shard',   desc: 'Dragon shards ×3 per visit',cost: 20, effect: 'dragonBoost',icon: '🔵' },
+];
+
+const PIKACHU_TIPS = [
+  "Pika! Click the glowing orbs before they fade!",
+  "Pika-pika! Combine 20 elemental shards to evolve Eevee!",
+  "Chu! Jolteon makes orbs spawn super fast!",
+  "Pikachuuu! Watch for Dragonite — click him for Dragon Shards!",
+  "Pika! Glaceon gives random ×2 power boosts!",
+  "Pikachu! Espeon auto-collects shards while you rest!",
+  "Pi-ka! Dragon Shards buy powerful lab upgrades!",
+  "Pikaaaa! Umbreon makes orbs stick around longer!",
+  "Pika pika! Leafeon gives bonus shards every 10th click!",
+  "CHU! Sylveon gives a free bonus shard every click!",
+  "Pikachuuuu! All 8 Eeveelutions = the ultimate lab!",
+  "Pika! Fire shards are doubled with Flareon's power!",
+  "Pi-pika! Vaporeon makes Water orbs rain down!",
+];
+
+// ════════════════════════════════════════════════════════
+//  GAME STATE
+// ════════════════════════════════════════════════════════
+
+const G = {
+  shards: { fire:0, water:0, thunder:0, leaf:0, ice:0, psychic:0, dark:0, fairy:0, dragon:0 },
+  totalShards: 0,
+  totalClicks: 0,
+  evolved: {},            // id -> true
+  activeOrbs: [],
+  orbIdCounter: 0,
+  purchasedUpgrades: {},  // id -> true
+
+  // Dragonite
+  dragoniteCountdown: 0,
+  dragoniteActive: false,
+  dragoniteWindow: 0,
+
+  // Glaceon
+  glaceonActive: false,
+  glaceonTimer: 0,
+  glaceonCooldown: 0,
+
+  // Espeon
+  espeonTimer: 0,
+
+  // Leafeon
+  leafeonClickCount: 0,
+
+  // Combo
+  comboCount: 0,
+  comboTimer: 0,
+
+  // Misc
+  pikaTimer: 0,
+  pikaTipIndex: 0,
+  spawnTimer: 0,
+  lastTimestamp: 0,
+};
+
+// ════════════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════════════
+
+function hasBonus(id) {
+  return EEVEELUTIONS.some(e => e.bonusId === id && G.evolved[e.id]);
+}
+function upgradeOwned(id) { return !!G.purchasedUpgrades[id]; }
+
+function getShardValue(type) {
+  let v = 1;
+  if (upgradeOwned('notes')) v += 1;
+  if (hasBonus('fire2x') && type === 'fire') v *= 2;
+  if (G.glaceonActive && hasBonus('glacier')) v *= 2;
+  if (hasBonus('doublePassive') && upgradeOwned('flute')) {
+    // handled inside each bonus naturally
+  }
+  return v;
+}
+
+function getOrbLifetime() {
+  let base = 5000; // ms
+  if (hasBonus('longOrbs')) base *= 2;
+  if (upgradeOwned('notes') && hasBonus('doublePassive') && upgradeOwned('flute')) base *= 2;
+  return base;
+}
+
+function getSpawnInterval() {
+  let base = 1200; // ms
+  if (hasBonus('spawnBoost')) base = Math.round(base * 0.65);
+  return base;
+}
+
+function weightedRandom(weights) {
+  const entries = Object.entries(weights);
+  const total = entries.reduce((s, [,v]) => s+v, 0);
+  let r = Math.random() * total;
+  for (const [k, v] of entries) { r -= v; if (r <= 0) return k; }
+  return entries[entries.length-1][0];
+}
+
+function getOrbWeights() {
+  const w = { fire:10, water:10, thunder:10, leaf:10, ice:10, psychic:10, dark:10, fairy:10, dragon:2 };
+  if (hasBonus('water2x')) w.water *= 2;
+  return w;
+}
+
+function randomShardType(excludeDragon = false) {
+  const types = Object.keys(SHARDS).filter(t => !excludeDragon || t !== 'dragon');
+  return types[Math.floor(Math.random() * types.length)];
+}
+
+// ════════════════════════════════════════════════════════
+//  UI BUILDERS
+// ════════════════════════════════════════════════════════
+
+function buildShardGrid() {
+  const grid = document.getElementById('shard-grid');
+  grid.innerHTML = '';
+  for (const [type, info] of Object.entries(SHARDS)) {
+    const div = document.createElement('div');
+    div.className = `shard-item tooltip-wrap`;
+    div.id = `shard-item-${type}`;
+    const evo = EEVEELUTIONS.find(e => e.type === type);
+    const needed = evo ? Object.values(evo.cost)[0] : null;
+    div.innerHTML = `
+      <div class="tooltip">${info.label} Shard${needed ? `<br>Need ${needed} to evolve` : ''}</div>
+      <span class="shard-emoji">${info.emoji}</span>
+      <div class="shard-type">${info.label}</div>
+      <div class="shard-count" id="sc-${type}">0</div>
+      ${needed ? `<div class="shard-bar"><div class="shard-bar-fill" id="sb-${type}" style="background:${info.color}; width:0%"></div></div>` : ''}
+    `;
+    grid.appendChild(div);
+  }
+}
+
+function buildEvoList() {
+  const list = document.getElementById('evo-list');
+  list.innerHTML = '';
+  for (const evo of EEVEELUTIONS) {
+    const card = document.createElement('div');
+    card.className = 'evo-card tooltip-wrap';
+    card.id = `evo-card-${evo.id}`;
+    card.onclick = () => tryEvolve(evo.id);
+    const costStr = Object.entries(evo.cost).map(([t,n]) => `${n} ${SHARDS[t].emoji}`).join(' + ');
+    card.innerHTML = `
+      <div class="tooltip">${evo.flavor}</div>
+      <span class="evo-sprite" id="evo-sprite-${evo.id}">${evo.emoji}</span>
+      <div class="evo-info">
+        <div class="evo-name" id="evo-name-${evo.id}">${evo.name}</div>
+        <div class="evo-cost" id="evo-cost-${evo.id}">${costStr}</div>
+        <div class="evo-bonus">${evo.bonus}</div>
+      </div>
+      <span class="evo-badge locked" id="evo-badge-${evo.id}">LOCKED</span>
+    `;
+    list.appendChild(card);
+  }
+}
+
+function buildUpgradeShop() {
+  const shop = document.getElementById('upgrade-shop');
+  shop.innerHTML = '';
+  for (const upg of UPGRADES) {
+    const btn = document.createElement('button');
+    btn.className = 'upgrade-btn';
+    btn.id = `upg-${upg.id}`;
+    btn.innerHTML = `
+      <div>
+        <div class="upg-name">${upg.icon} ${upg.name}</div>
+        <div class="upg-desc">${upg.desc}</div>
+      </div>
+      <div class="upg-cost">🐉${upg.cost}</div>
+    `;
+    btn.onclick = () => buyUpgrade(upg.id);
+    shop.appendChild(btn);
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  UPDATE UI
+// ════════════════════════════════════════════════════════
+
+function updateShardUI() {
+  for (const [type, info] of Object.entries(SHARDS)) {
+    const count = G.shards[type];
+    const el = document.getElementById(`sc-${type}`);
+    const item = document.getElementById(`shard-item-${type}`);
+    const bar  = document.getElementById(`sb-${type}`);
+    if (!el) continue;
+    el.textContent = count;
+    const evo = EEVEELUTIONS.find(e => e.type === type);
+    const needed = evo ? Object.values(evo.cost)[0] : null;
+    // Clear glow classes
+    item.className = `shard-item tooltip-wrap`;
+    if (count > 0) {
+      item.classList.add(`glow-${type}`);
+    }
+    if (needed) {
+      const pct = Math.min(100, (count / needed) * 100);
+      if (bar) bar.style.width = pct + '%';
+      el.classList.toggle('ready', count >= needed && !G.evolved[evo.id]);
+    }
+  }
+}
+
+function updateEvoUI() {
+  for (const evo of EEVEELUTIONS) {
+    const card  = document.getElementById(`evo-card-${evo.id}`);
+    const badge = document.getElementById(`evo-badge-${evo.id}`);
+    if (!card) continue;
+    card.classList.remove('locked','evolved','ready-to-evolve');
+    if (G.evolved[evo.id]) {
+      card.classList.add('evolved');
+      badge.textContent = '✓ EVOLVED';
+      badge.className = 'evo-badge';
+    } else {
+      const canEvolve = Object.entries(evo.cost).every(([t,n]) => G.shards[t] >= n);
+      if (canEvolve) {
+        card.classList.add('ready-to-evolve');
+        badge.textContent = 'EVOLVE!';
+        badge.className = 'evo-badge';
+      } else {
+        card.classList.add('locked');
+        badge.textContent = 'LOCKED';
+        badge.className = 'evo-badge locked';
+      }
+    }
+  }
+}
+
+function updateHeaderStats() {
+  document.getElementById('stat-clicks').textContent  = G.totalClicks.toLocaleString();
+  document.getElementById('stat-total').textContent   = G.totalShards.toLocaleString();
+  document.getElementById('stat-evos').textContent    = Object.keys(G.evolved).length;
+  document.getElementById('stat-dragon').textContent  = G.shards.dragon;
+}
+
+function updateUpgradeUI() {
+  for (const upg of UPGRADES) {
+    const btn = document.getElementById(`upg-${upg.id}`);
+    if (!btn) continue;
+    if (upgradeOwned(upg.id)) {
+      btn.disabled = true;
+      btn.classList.add('purchased');
+      btn.querySelector('.upg-cost').textContent = '✓';
+    } else {
+      btn.disabled = G.shards.dragon < upg.cost;
+    }
+  }
+}
+
+function updateActiveBonuses() {
+  const container = document.getElementById('active-bonuses');
+  container.innerHTML = '';
+  for (const evo of EEVEELUTIONS) {
+    if (!G.evolved[evo.id]) continue;
+    const chip = document.createElement('div');
+    chip.style.cssText = `
+      background: rgba(255,215,0,.12);
+      border: 1px solid rgba(255,215,0,.35);
+      border-radius: 16px;
+      padding: 3px 10px;
+      font-size: 10px;
+      color: #FFD700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    `;
+    chip.innerHTML = `${evo.emoji} <strong>${evo.name}</strong>: ${evo.bonus}`;
+    container.appendChild(chip);
+  }
+  for (const upg of UPGRADES) {
+    if (!upgradeOwned(upg.id)) continue;
+    const chip = document.createElement('div');
+    chip.style.cssText = `
+      background: rgba(123,31,162,.15);
+      border: 1px solid rgba(123,31,162,.4);
+      border-radius: 16px;
+      padding: 3px 10px;
+      font-size: 10px;
+      color: #bb88ff;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    `;
+    chip.innerHTML = `${upg.icon} <strong>${upg.name}</strong>: ${upg.desc}`;
+    container.appendChild(chip);
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  ORB SPAWNING
+// ════════════════════════════════════════════════════════
+
+function spawnOrb() {
+  const lab = document.getElementById('lab-area');
+  const rect = lab.getBoundingClientRect();
+  const margin = 40;
+  const W = lab.offsetWidth  - margin*2;
+  const H = lab.offsetHeight - margin*2;
+  const x = margin + Math.random() * W;
+  const y = margin + Math.random() * H;
+
+  // Don't spawn on top of Eevee
+  const cx = lab.offsetWidth  / 2;
+  const cy = lab.offsetHeight / 2;
+  const dist = Math.sqrt((x-cx)**2 + (y-cy)**2);
+  if (dist < 55) { spawnOrb(); return; }
+
+  const type = weightedRandom(getOrbWeights());
+  const size = type === 'dragon' ? 52 : 38 + Math.random() * 14;
+  const life = getOrbLifetime();
+  const id   = ++G.orbIdCounter;
+
+  const orb = document.createElement('div');
+  orb.className = `orb shard-${type}`;
+  orb.id = `orb-${id}`;
+  orb.style.cssText = `left:${x}px; top:${y}px; width:${size}px; height:${size}px; --orb-life:${life}ms; --orb-size:${size}px;`;
+  orb.textContent = SHARDS[type].emoji;
+  orb.innerHTML = `${SHARDS[type].emoji}<div class="orb-timer"><div class="orb-timer-fill"></div></div>`;
+
+  orb.addEventListener('click', (e) => {
+    e.stopPropagation();
+    collectOrb(id, type, x, y);
+  });
+
+  lab.appendChild(orb);
+
+  const entry = { id, type, x, y, el: orb, born: performance.now(), life };
+  G.activeOrbs.push(entry);
+
+  // Auto-expire
+  const expireTimer = setTimeout(() => {
+    if (orb.parentNode) {
+      orb.classList.add('dying');
+      setTimeout(() => orb.remove(), 400);
+      const idx = G.activeOrbs.findIndex(o => o.id === id);
+      if (idx !== -1) G.activeOrbs.splice(idx, 1);
+    }
+  }, life);
+
+  entry.expireTimer = expireTimer;
+
+  // Triple spawn upgrade
+  if (upgradeOwned('lab') && Math.random() < .35) {
+    setTimeout(spawnOrb, 80);
+  }
+}
+
+function collectOrb(id, type, x, y) {
+  const idx = G.activeOrbs.findIndex(o => o.id === id);
+  if (idx === -1) return;
+  const entry = G.activeOrbs[idx];
+  clearTimeout(entry.expireTimer);
+  G.activeOrbs.splice(idx, 1);
+
+  // Remove element
+  const orb = document.getElementById(`orb-${id}`);
+  if (orb) {
+    orb.classList.add('dying');
+    setTimeout(() => orb.remove(), 400);
+  }
+
+  // Add shards
+  let amount = getShardValue(type);
+  if (type === 'dragon' && upgradeOwned('master')) amount *= 3;
+
+  addShards(type, amount, x, y);
+
+  // Sylveon bonus: extra random shard
+  if (hasBonus('bonusShard')) {
+    const bonusType = randomShardType(true);
+    addShards(bonusType, 1, x + 20, y - 10);
+  }
+
+  // Leafeon bonus: every 10th click
+  G.leafeonClickCount++;
+  if (hasBonus('tenthClick') && G.leafeonClickCount % 10 === 0) {
+    const bonusType = randomShardType();
+    addShards(bonusType, 3, x - 20, y + 10);
+    showFloatText(x, y + 20, '🍃 ×3 BONUS!', '#4CAF50');
+  }
+
+  G.totalClicks++;
+  G.comboCount++;
+  G.comboTimer = 2000;
+  updateCombo();
+}
+
+function addShards(type, amount, x, y) {
+  G.shards[type]  = (G.shards[type]  || 0) + amount;
+  G.totalShards  += amount;
+  spawnParticle(x, y, `+${amount} ${SHARDS[type].emoji}`, SHARDS[type].color);
+  updateShardUI();
+  updateEvoUI();
+  updateHeaderStats();
+  updateUpgradeUI();
+}
+
+// ════════════════════════════════════════════════════════
+//  PARTICLES & VFX
+// ════════════════════════════════════════════════════════
+
+function spawnParticle(x, y, text, color) {
+  // Convert lab-relative coords to viewport
+  const lab = document.getElementById('lab-area');
+  const rect = lab.getBoundingClientRect();
+  const vx = rect.left + x;
+  const vy = rect.top  + y;
+
+  const p = document.createElement('div');
+  p.className = 'particle';
+  p.textContent = text;
+  p.style.cssText = `
+    left: ${vx}px; top: ${vy}px;
+    color: ${color};
+    --tx: ${(Math.random()-.5)*80}px;
+    --ty: ${-40 - Math.random()*40}px;
+  `;
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 1000);
+}
+
+function showFloatText(x, y, text, color) {
+  spawnParticle(x, y, text, color);
+}
+
+function updateCombo() {
+  const el = document.getElementById('combo-display');
+  if (G.comboCount >= 5) {
+    el.textContent = `${G.comboCount}× COMBO!`;
+    el.classList.add('visible');
+  } else {
+    el.classList.remove('visible');
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  EVOLUTION
+// ════════════════════════════════════════════════════════
+
+function tryEvolve(evoId) {
+  const evo = EEVEELUTIONS.find(e => e.id === evoId);
+  if (!evo || G.evolved[evoId]) return;
+
+  const canEvolve = Object.entries(evo.cost).every(([t,n]) => G.shards[t] >= n);
+  if (!canEvolve) {
+    pikaSay(`Pika! Not enough shards! Need ${Object.entries(evo.cost).map(([t,n])=> `${n} ${SHARDS[t].emoji}`).join(', ')} for ${evo.name}!`);
+    return;
+  }
+
+  // Deduct shards
+  for (const [t, n] of Object.entries(evo.cost)) {
+    G.shards[t] -= n;
+  }
+
+  // Mark evolved
+  G.evolved[evoId] = true;
+
+  // Flash + notify
+  const flash = document.getElementById('evo-flash');
+  flash.classList.add('active');
+  setTimeout(() => flash.classList.remove('active'), 500);
+
+  setTimeout(() => showEvoNotif(evo), 300);
+
+  updateShardUI();
+  updateEvoUI();
+  updateActiveBonuses();
+  updateHeaderStats();
+
+  // Update Eevee display to show latest evolution
+  updateEeveeDisplay();
+}
+
+function showEvoNotif(evo) {
+  const notif = document.getElementById('evo-notification');
+  document.getElementById('evo-notif-sprite').textContent = evo.emoji;
+  document.getElementById('evo-notif-name').textContent   = evo.name + ' — ' + evo.desc;
+  document.getElementById('evo-notif-bonus').textContent  = '✨ Bonus: ' + evo.bonus;
+  notif.classList.add('show');
+}
+
+function closeEvoNotif() {
+  document.getElementById('evo-notification').classList.remove('show');
+}
+
+function updateEeveeDisplay() {
+  const evolved = EEVEELUTIONS.filter(e => G.evolved[e.id]);
+  const main    = document.getElementById('eevee-main');
+  const label   = document.getElementById('eevee-label');
+  const level   = document.getElementById('eevee-level');
+
+  if (evolved.length === 0) {
+    main.textContent  = '🦊';
+    label.textContent = 'EEVEE';
+    level.textContent = 'The Normal-Type Wonder';
+  } else if (evolved.length === 8) {
+    main.textContent  = '🌟';
+    label.textContent = 'EEVEE (MASTER)';
+    level.textContent = 'All 8 Eeveelutions achieved!';
+  } else {
+    const last = evolved[evolved.length - 1];
+    main.textContent  = last.emoji;
+    label.textContent = `${evolved.length}/8 EVOLUTIONS`;
+    level.textContent = `Latest: ${last.name}`;
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  UPGRADES
+// ════════════════════════════════════════════════════════
+
+function buyUpgrade(id) {
+  const upg = UPGRADES.find(u => u.id === id);
+  if (!upg || upgradeOwned(id) || G.shards.dragon < upg.cost) return;
+  G.shards.dragon -= upg.cost;
+  G.purchasedUpgrades[id] = true;
+  updateUpgradeUI();
+  updateShardUI();
+  updateActiveBonuses();
+  updateHeaderStats();
+  pikaSay(`Pika! ${upg.name} activated! ${upg.desc}`);
+}
+
+// ════════════════════════════════════════════════════════
+//  PIKACHU
+// ════════════════════════════════════════════════════════
+
+function pikaSay(msg) {
+  const el = document.getElementById('pikachu-tip');
+  el.style.opacity = '0';
+  setTimeout(() => {
+    el.textContent  = msg;
+    el.style.opacity = '1';
+  }, 200);
+}
+
+function pikaRandomTip() {
+  G.pikaTipIndex = (G.pikaTipIndex + 1) % PIKACHU_TIPS.length;
+  pikaSay(PIKACHU_TIPS[G.pikaTipIndex]);
+}
+
+// ════════════════════════════════════════════════════════
+//  DRAGONITE
+// ════════════════════════════════════════════════════════
+
+function resetDragonite() {
+  G.dragoniteActive   = false;
+  G.dragoniteWindow   = 0;
+  G.dragoniteCountdown = 20000 + Math.random() * 25000; // 20-45s
+  const area = document.getElementById('dragonite-area');
+  area.classList.remove('active');
+  document.getElementById('dragonite-label').textContent = 'Dragonite is on the way...';
+  document.getElementById('dragonite-timer-fill').style.width = '100%';
+}
+
+function activateDragonite() {
+  G.dragoniteActive = true;
+  G.dragoniteWindow = 12000; // 12s window to catch
+  const area = document.getElementById('dragonite-area');
+  area.classList.add('active');
+  document.getElementById('dragonite-label').textContent = '🐉 DRAGONITE ARRIVED! Click to catch!';
+  pikaSay('Pi-KA! Dragonite arrived! CLICK IT for Dragon Shards!!!');
+}
+
+function catchDragonite() {
+  if (!G.dragoniteActive) return;
+  const base   = 5 + Math.floor(Math.random() * 6); // 5-10
+  const amount = upgradeOwned('master') ? base * 3 : base;
+
+  // Visual feedback
+  const lab    = document.getElementById('lab-area');
+  addShards('dragon', amount, lab.offsetWidth/2, lab.offsetHeight/2);
+
+  showFloatText(
+    lab.offsetWidth/2, lab.offsetHeight/3,
+    `🐉 DRAGONITE: +${amount} Dragon Shards!`,
+    '#CE93D8'
+  );
+
+  pikaSay(`Pika! Dragonite delivered ${amount} Dragon Shards! Amazing!`);
+  resetDragonite();
+}
+
+// ════════════════════════════════════════════════════════
+//  GLACEON BOOST
+// ════════════════════════════════════════════════════════
+
+function triggerGlaceon() {
+  G.glaceonActive = true;
+  G.glaceonTimer  = upgradeOwned('flute') ? 24000 : 12000;
+  G.glaceonCooldown = upgradeOwned('flute') ? 20000 : 35000;
+  const banner = document.getElementById('multiplier-banner');
+  banner.classList.add('visible');
+  pikaSay('Pika! Glaceon FREEZE BOOST activated! ×2 shards for a bit!');
+}
+
+// ════════════════════════════════════════════════════════
+//  MAIN LOOP
+// ════════════════════════════════════════════════════════
+
+function gameLoop(ts) {
+  if (!G.lastTimestamp) G.lastTimestamp = ts;
+  const dt = Math.min(ts - G.lastTimestamp, 200); // cap to avoid huge jumps
+  G.lastTimestamp = ts;
+
+  // ── Orb spawning
+  G.spawnTimer -= dt;
+  if (G.spawnTimer <= 0) {
+    spawnOrb();
+    G.spawnTimer = getSpawnInterval() + Math.random() * 400;
+  }
+
+  // ── Pikachu tips
+  G.pikaTimer -= dt;
+  if (G.pikaTimer <= 0) {
+    pikaRandomTip();
+    G.pikaTimer = 8000 + Math.random() * 7000;
+  }
+
+  // ── Dragonite
+  if (!G.dragoniteActive) {
+    G.dragoniteCountdown -= dt;
+    const pct = Math.max(0, G.dragoniteCountdown / (45000));
+    document.getElementById('dragonite-timer-fill').style.width = (pct * 100) + '%';
+    if (G.dragoniteCountdown <= 0) activateDragonite();
+  } else {
+    G.dragoniteWindow -= dt;
+    const pct = Math.max(0, G.dragoniteWindow / 12000);
+    document.getElementById('dragonite-timer-fill').style.width = (pct * 100) + '%';
+    if (G.dragoniteWindow <= 0) {
+      pikaSay('Pika... Dragonite flew away! Wait for the next delivery...');
+      resetDragonite();
+    }
+  }
+
+  // ── Glaceon boost
+  if (hasBonus('glacier')) {
+    if (G.glaceonActive) {
+      G.glaceonTimer -= dt;
+      if (G.glaceonTimer <= 0) {
+        G.glaceonActive = false;
+        document.getElementById('multiplier-banner').classList.remove('visible');
+      }
+    } else {
+      G.glaceonCooldown -= dt;
+      if (G.glaceonCooldown <= 0) triggerGlaceon();
+    }
+  }
+
+  // ── Espeon auto-collect
+  if (hasBonus('autoCollect')) {
+    const interval = upgradeOwned('flute') ? 2500 : 5000;
+    G.espeonTimer -= dt;
+    const pulse = document.getElementById('espeon-pulse');
+    if (G.espeonTimer <= 0) {
+      const t = randomShardType();
+      const lab = document.getElementById('lab-area');
+      addShards(t, 1, lab.offsetWidth/2 + (Math.random()-.5)*100, lab.offsetHeight/2 + (Math.random()-.5)*60);
+      G.espeonTimer = interval;
+      pulse.style.opacity = '1';
+      setTimeout(() => { pulse.style.opacity = '0'; }, 1000);
+    }
+  }
+
+  // ── Combo decay
+  if (G.comboTimer > 0) {
+    G.comboTimer -= dt;
+    if (G.comboTimer <= 0) {
+      G.comboCount = 0;
+      updateCombo();
+    }
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+// ════════════════════════════════════════════════════════
+//  STARS
+// ════════════════════════════════════════════════════════
+
+function createStars() {
+  const container = document.getElementById('stars');
+  for (let i = 0; i < 120; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = .5 + Math.random() * 2;
+    star.style.cssText = `
+      left: ${Math.random()*100}%;
+      top:  ${Math.random()*100}%;
+      width:  ${size}px;
+      height: ${size}px;
+      --d: ${1 + Math.random()*3}s;
+      animation-delay: ${Math.random()*3}s;
+      opacity: ${.1 + Math.random()*.5};
+    `;
+    container.appendChild(star);
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════
+
+function init() {
+  createStars();
+  buildShardGrid();
+  buildEvoList();
+  buildUpgradeShop();
+
+  // Set Pikachu emoji since font may not render it
+  document.getElementById('pikachu-sprite').textContent = '⚡';
+  document.getElementById('pikachu-sprite').style.fontSize = '48px';
+  // We'll use a styled ASCII pikachu face
+  document.getElementById('pikachu-sprite').innerHTML = `<span style="font-size:40px">⚡🐭⚡</span>`;
+
+  pikaSay(PIKACHU_TIPS[0]);
+
+  // Initial dragonite countdown
+  G.dragoniteCountdown = 25000 + Math.random() * 20000;
+  G.glaceonCooldown    = 30000;
+  G.pikaTimer          = 10000;
+  G.spawnTimer         = 0;
+  G.espeonTimer        = 5000;
+
+  // Kick off game loop
+  requestAnimationFrame(gameLoop);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
